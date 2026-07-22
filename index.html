@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>Plant Spotter</title>
+<meta name="theme-color" content="#2E7D4F">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%232E7D4F'/%3E%3Ctext x='50' y='68' font-size='55' text-anchor='middle'%3E%F0%9F%8C%BF%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #F6F8F2; --surface: #FFFFFF; --ink: #1F2B1C; --ink-soft: #667360;
+    --border: #DCE6D4; --green: #2E7D4F; --green-dark: #1E5C38; --green-soft: #E4F2E8;
+    --pink: #D8618A; --pink-soft: #FBE6ED; --amber: #C9922E; --amber-soft: #FBF0DD;
+    --shadow: 0 1px 2px rgba(20,40,20,0.06), 0 8px 24px rgba(20,40,20,0.07);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #10160E; --surface: #182018; --ink: #E9F2E6; --ink-soft: #92A38C;
+      --border: #263429; --green: #57B47F; --green-dark: #2E7D4F; --green-soft: #1A2B20;
+      --pink: #E88AAC; --pink-soft: #2E1B23; --amber: #E0B460; --amber-soft: #2C2311;
+      --shadow: 0 1px 2px rgba(0,0,0,0.35), 0 8px 24px rgba(0,0,0,0.3);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #10160E; --surface: #182018; --ink: #E9F2E6; --ink-soft: #92A38C;
+    --border: #263429; --green: #57B47F; --green-dark: #2E7D4F; --green-soft: #1A2B20;
+    --pink: #E88AAC; --pink-soft: #2E1B23; --amber: #E0B460; --amber-soft: #2C2311;
+    --shadow: 0 1px 2px rgba(0,0,0,0.35), 0 8px 24px rgba(0,0,0,0.3);
+  }
+  :root[data-theme="light"] {
+    --bg: #F6F8F2; --surface: #FFFFFF; --ink: #1F2B1C; --ink-soft: #667360;
+    --border: #DCE6D4; --green: #2E7D4F; --green-dark: #1E5C38; --green-soft: #E4F2E8;
+    --pink: #D8618A; --pink-soft: #FBE6ED; --amber: #C9922E; --amber-soft: #FBF0DD;
+    --shadow: 0 1px 2px rgba(20,40,20,0.06), 0 8px 24px rgba(20,40,20,0.07);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.5; -webkit-font-smoothing: antialiased;
+  }
+  .app { max-width: 560px; margin: 0 auto; padding: 22px 18px 70px; }
+  a { color: inherit; }
+  button { font: inherit; }
+
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 18px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand .leaf { font-size: 1.7rem; line-height: 1; }
+  .brand h1 { font-size: 1.25rem; font-weight: 900; letter-spacing: -0.01em; margin: 0; }
+  .brand .sub { font-size: 0.7rem; color: var(--ink-soft); font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; }
+  .icon-btn {
+    border: 1px solid var(--border); background: var(--surface); border-radius: 12px;
+    width: 40px; height: 40px; display: grid; place-content: center; cursor: pointer; font-size: 1.1rem;
+  }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+  .back-row { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .back-btn {
+    border: 1px solid var(--border); background: var(--surface); border-radius: 10px;
+    padding: 8px 12px; cursor: pointer; font-weight: 700; font-size: 0.85rem; color: var(--ink);
+  }
+  .screen-title { font-size: 1.05rem; font-weight: 900; }
+
+  .privacy-note {
+    background: var(--green-soft); border: 1px solid var(--border); border-radius: 14px;
+    padding: 12px 14px; font-size: 0.78rem; color: var(--ink-soft); line-height: 1.6; margin-bottom: 18px;
+  }
+  .privacy-note b { color: var(--ink); }
+
+  .capture-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+    box-shadow: var(--shadow); padding: 18px; margin-bottom: 16px;
+  }
+  .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .photo-thumb { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
+  .photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .photo-thumb .rm-btn {
+    position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%;
+    background: rgba(0,0,0,0.55); color: #fff; border: none; font-size: 0.8rem; cursor: pointer;
+    display: grid; place-content: center;
+  }
+  .add-photo-btn {
+    aspect-ratio: 1; border-radius: 12px; border: 1.5px dashed var(--border); background: var(--bg);
+    color: var(--ink-soft); display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4px; font-size: 0.7rem; font-weight: 700; cursor: pointer;
+  }
+  .add-photo-btn .plus { font-size: 1.3rem; }
+
+  .capture-actions { display: flex; gap: 10px; }
+  .capture-actions button {
+    flex: 1; padding: 13px 10px; border-radius: 14px; border: none; font-weight: 800;
+    font-size: 0.85rem; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .capture-actions .cam-btn { background: var(--green); color: #fff; }
+  .capture-actions .gal-btn { background: var(--green-soft); color: var(--green-dark); }
+  .capture-actions .ic { font-size: 1.3rem; }
+
+  h2.section-h { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); font-weight: 800; margin: 0 0 10px; }
+  .organ-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)); gap: 8px; margin-bottom: 4px; }
+  .organ-btn {
+    padding: 10px 6px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface);
+    color: var(--ink-soft); font-weight: 700; font-size: 0.78rem; cursor: pointer; text-align: center;
+  }
+  .organ-btn .oe { font-size: 1.1rem; display: block; margin-bottom: 2px; }
+  .organ-btn.active { border-color: var(--green); background: var(--green-soft); color: var(--green-dark); }
+
+  .primary-btn {
+    display: block; width: 100%; margin: 18px 0 0; padding: 15px;
+    border-radius: 14px; border: none; background: var(--green); color: #fff;
+    font-weight: 900; font-size: 0.95rem; cursor: pointer; text-align: center;
+  }
+  .primary-btn:disabled { opacity: 0.45; cursor: default; }
+  .ghost-btn {
+    display: block; width: 100%; margin: 10px 0 0; padding: 12px;
+    border-radius: 14px; border: 1px solid var(--border); background: transparent; color: var(--ink);
+    font-weight: 700; font-size: 0.88rem; cursor: pointer; text-align: center;
+  }
+
+  .loading-wrap { text-align: center; padding: 60px 20px; }
+  .loading-wrap .spinner {
+    width: 44px; height: 44px; border-radius: 50%; border: 4px solid var(--green-soft);
+    border-top-color: var(--green); margin: 0 auto 18px; animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-wrap p { color: var(--ink-soft); font-size: 0.9rem; }
+
+  .error-box {
+    background: var(--pink-soft); border: 1px solid var(--pink); border-radius: 14px;
+    padding: 16px; text-align: center; color: var(--pink); font-weight: 700; font-size: 0.88rem;
+  }
+
+  .match-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+    box-shadow: var(--shadow); padding: 16px 18px; margin-bottom: 12px;
+  }
+  .match-card.top { border-color: var(--green); box-shadow: 0 0 0 1px var(--green), var(--shadow); }
+  .match-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 6px; }
+  .match-common { font-weight: 900; font-size: 1.02rem; }
+  .match-sci { font-style: italic; color: var(--ink-soft); font-size: 0.85rem; margin-top: 1px; }
+  .match-score {
+    flex-shrink: 0; font-size: 0.78rem; font-weight: 900; padding: 4px 10px; border-radius: 999px;
+  }
+  .match-score.high { background: var(--green-soft); color: var(--green-dark); }
+  .match-score.mid { background: var(--amber-soft); color: var(--amber); }
+  .match-score.low { background: var(--border); color: var(--ink-soft); }
+  .score-track { height: 6px; border-radius: 999px; background: var(--bg); overflow: hidden; margin: 8px 0 6px; }
+  .score-fill { height: 100%; background: var(--green); border-radius: 999px; }
+  .match-family { font-size: 0.78rem; color: var(--ink-soft); }
+  .match-family b { color: var(--ink); font-weight: 700; }
+
+  .history-item {
+    display: flex; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer;
+  }
+  .history-item img { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
+  .history-item .h-name { font-weight: 800; font-size: 0.9rem; }
+  .history-item .h-sci { font-style: italic; color: var(--ink-soft); font-size: 0.78rem; }
+  .history-item .h-date { margin-left: auto; font-size: 0.72rem; color: var(--ink-soft); flex-shrink: 0; }
+
+  .empty-note { text-align: center; color: var(--ink-soft); font-size: 0.88rem; padding: 40px 20px; }
+
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 6px; }
+  .field input {
+    width: 100%; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--border);
+    background: var(--bg); color: var(--ink); font-size: 16px; font-family: inherit;
+  }
+  .field .hint { font-size: 0.76rem; color: var(--ink-soft); margin-top: 6px; line-height: 1.5; }
+  .field .hint a { color: var(--green); font-weight: 700; text-decoration: underline; }
+
+  .quota-note { text-align: center; font-size: 0.76rem; color: var(--ink-soft); margin-top: 10px; }
+
+  footer.note { margin-top: 34px; font-size: 0.76rem; color: var(--ink-soft); text-align: center; line-height: 1.7; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div id="screen-home" class="screen active">
+    <header class="top">
+      <div class="brand">
+        <div class="leaf">🌿</div>
+        <div>
+          <h1>Plant Spotter</h1>
+          <div class="sub">Snap it, name it</div>
+        </div>
+      </div>
+      <button class="icon-btn" id="openSettingsBtn" aria-label="Settings">⚙️</button>
+    </header>
+
+    <div class="privacy-note">
+      <b>How this works:</b> your photo is sent to Pl@ntNet's free plant-identification service to get a
+      match — it isn't stored by this app, and nothing else about you is sent with it. Your identification
+      history is saved only on this device.
+    </div>
+
+    <div class="capture-card">
+      <h2 class="section-h">Your photo(s)</h2>
+      <div class="photo-grid" id="photoGrid">
+        <button class="add-photo-btn" id="addPhotoPlaceholder"><span class="plus">+</span>Add a photo</button>
+      </div>
+      <div class="capture-actions">
+        <button class="cam-btn" id="takePhotoBtn"><span class="ic">📷</span>Take photo</button>
+        <button class="gal-btn" id="chooseGalleryBtn"><span class="ic">🖼️</span>From gallery</button>
+      </div>
+      <input type="file" accept="image/*" capture="environment" id="cameraInput" hidden>
+      <input type="file" accept="image/*" multiple id="galleryInput" hidden>
+
+      <h2 class="section-h" style="margin-top:18px;">Which part is this?</h2>
+      <div class="organ-row" id="organRow">
+        <button class="organ-btn active" data-organ="auto"><span class="oe">🤖</span>Auto</button>
+        <button class="organ-btn" data-organ="flower"><span class="oe">🌸</span>Flower</button>
+        <button class="organ-btn" data-organ="leaf"><span class="oe">🍃</span>Leaf</button>
+        <button class="organ-btn" data-organ="fruit"><span class="oe">🍓</span>Fruit</button>
+        <button class="organ-btn" data-organ="bark"><span class="oe">🪵</span>Bark</button>
+      </div>
+      <div class="field" style="margin-top:4px;">
+        <div class="hint">Telling it which part you photographed (instead of Auto) usually gets a much
+          better match — and up to 5 photos of the same plant from different angles helps even more.</div>
+      </div>
+
+      <button class="primary-btn" id="identifyBtn" disabled>Identify this plant</button>
+    </div>
+
+    <h2 class="section-h">Recently spotted</h2>
+    <div id="historyList"></div>
+
+    <footer class="note">Nothing about you leaves this device except the photo, sent once to Pl@ntNet to get a match.</footer>
+  </div>
+
+  <div id="screen-loading" class="screen">
+    <div class="loading-wrap">
+      <div class="spinner"></div>
+      <p>Asking Pl@ntNet what this is…</p>
+    </div>
+  </div>
+
+  <div id="screen-results" class="screen">
+    <div class="back-row">
+      <button class="back-btn" onclick="goHome()">← Plant Spotter</button>
+      <div class="screen-title">Best matches</div>
+    </div>
+    <div id="resultsBody"></div>
+    <button class="ghost-btn" onclick="goHome()">Spot another plant</button>
+  </div>
+
+  <div id="screen-settings" class="screen">
+    <div class="back-row">
+      <button class="back-btn" onclick="goHome()">← Plant Spotter</button>
+      <div class="screen-title">Settings</div>
+    </div>
+    <div class="field">
+      <label for="apiKeyInput">Pl@ntNet API key</label>
+      <input type="text" id="apiKeyInput" placeholder="Paste your API key here" autocomplete="off" autocapitalize="off">
+      <div class="hint">
+        Free for personal use. Get your own key at
+        <a href="https://my.plantnet.org/" target="_blank" rel="noopener">my.plantnet.org</a> —
+        sign up, then find it under "My API keys." Keeping your own key means your identification
+        quota is yours alone.
+      </div>
+    </div>
+    <button class="primary-btn" id="saveApiKeyBtn">Save key</button>
+    <p class="quota-note" id="quotaNote"></p>
+  </div>
+
+</div>
+
+<script>
+"use strict";
+
+const STORAGE_KEY = "plantspotter-v1";
+function loadState() {
+  let s = {};
+  try { s = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch (e) { s = {}; }
+  if (!s.apiKey) s.apiKey = "";
+  if (!s.history) s.history = [];
+  return s;
+}
+let state = loadState();
+function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+function show(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  window.scrollTo(0, 0);
+}
+function goHome() { renderHome(); show("screen-home"); }
+
+/* ---------- Photo capture ---------- */
+let selectedPhotos = []; // [{file, dataUrl}]
+const MAX_PHOTOS = 5;
+
+function renderPhotoGrid() {
+  const grid = document.getElementById("photoGrid");
+  grid.innerHTML = "";
+  selectedPhotos.forEach((p, i) => {
+    const thumb = document.createElement("div");
+    thumb.className = "photo-thumb";
+    thumb.innerHTML = `<img src="${p.dataUrl}" alt="Photo ${i + 1}"><button class="rm-btn" aria-label="Remove">✕</button>`;
+    thumb.querySelector(".rm-btn").onclick = () => { selectedPhotos.splice(i, 1); renderPhotoGrid(); };
+    grid.appendChild(thumb);
+  });
+  if (selectedPhotos.length < MAX_PHOTOS) {
+    const add = document.createElement("button");
+    add.className = "add-photo-btn";
+    add.innerHTML = `<span class="plus">+</span>Add a photo`;
+    add.onclick = () => document.getElementById("galleryInput").click();
+    grid.appendChild(add);
+  }
+  document.getElementById("identifyBtn").disabled = selectedPhotos.length === 0;
+}
+
+function fileToDataUrl(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.readAsDataURL(file);
+  });
+}
+
+async function addFiles(fileList) {
+  const files = Array.from(fileList).slice(0, MAX_PHOTOS - selectedPhotos.length);
+  for (const file of files) {
+    const dataUrl = await fileToDataUrl(file);
+    selectedPhotos.push({ file, dataUrl });
+  }
+  renderPhotoGrid();
+}
+
+document.getElementById("takePhotoBtn").onclick = () => document.getElementById("cameraInput").click();
+document.getElementById("chooseGalleryBtn").onclick = () => document.getElementById("galleryInput").click();
+document.getElementById("addPhotoPlaceholder").onclick = () => document.getElementById("galleryInput").click();
+document.getElementById("cameraInput").addEventListener("change", (e) => { addFiles(e.target.files); e.target.value = ""; });
+document.getElementById("galleryInput").addEventListener("change", (e) => { addFiles(e.target.files); e.target.value = ""; });
+
+/* ---------- Organ picker ---------- */
+let selectedOrgan = "auto";
+document.getElementById("organRow").addEventListener("click", (e) => {
+  const btn = e.target.closest(".organ-btn");
+  if (!btn) return;
+  selectedOrgan = btn.dataset.organ;
+  document.querySelectorAll(".organ-btn").forEach(b => b.classList.toggle("active", b === btn));
+});
+
+/* ---------- Settings ---------- */
+document.getElementById("openSettingsBtn").onclick = () => {
+  document.getElementById("apiKeyInput").value = state.apiKey;
+  document.getElementById("quotaNote").textContent = "";
+  show("screen-settings");
+};
+document.getElementById("saveApiKeyBtn").onclick = () => {
+  state.apiKey = document.getElementById("apiKeyInput").value.trim();
+  save();
+  goHome();
+};
+
+/* ---------- Identify ---------- */
+document.getElementById("identifyBtn").onclick = async () => {
+  if (!state.apiKey) {
+    document.getElementById("apiKeyInput").value = "";
+    document.getElementById("quotaNote").textContent = "Add your free Pl@ntNet API key first to identify plants.";
+    document.getElementById("quotaNote").style.color = "var(--pink)";
+    show("screen-settings");
+    return;
+  }
+  show("screen-loading");
+  try {
+    const result = await identifyPhotos(selectedPhotos.map(p => p.file), selectedOrgan, state.apiKey);
+    renderResults(result);
+  } catch (err) {
+    renderError(err);
+  }
+};
+
+async function identifyPhotos(files, organ, apiKey) {
+  const formData = new FormData();
+  files.forEach(f => formData.append("images", f));
+  files.forEach(() => formData.append("organs", organ));
+  const url = `https://my-api.plantnet.org/v2/identify/all?api-key=${encodeURIComponent(apiKey)}`;
+  const resp = await fetch(url, { method: "POST", body: formData });
+  if (resp.status === 401 || resp.status === 403) {
+    throw new Error("That API key wasn't accepted — check it's copied correctly in Settings.");
+  }
+  if (resp.status === 429) {
+    throw new Error("Today's free identification quota has been used up — try again tomorrow.");
+  }
+  if (!resp.ok) {
+    throw new Error("Pl@ntNet couldn't process that photo — try a clearer, closer shot.");
+  }
+  return resp.json();
+}
+
+function scoreClass(score) {
+  if (score >= 0.5) return "high";
+  if (score >= 0.2) return "mid";
+  return "low";
+}
+
+function renderResults(data) {
+  const body = document.getElementById("resultsBody");
+  const results = (data.results || []).slice(0, 5);
+  if (!results.length) {
+    body.innerHTML = `<div class="error-box">No confident match found — try a clearer photo, closer up,
+      or pick the right plant part above instead of Auto.</div>`;
+    show("screen-results");
+    return;
+  }
+  body.innerHTML = results.map((r, i) => {
+    const sp = r.species || {};
+    const common = (sp.commonNames && sp.commonNames[0]) || sp.scientificNameWithoutAuthor || "Unknown";
+    const sci = sp.scientificNameWithoutAuthor || "";
+    const family = (sp.family && sp.family.scientificName) || "";
+    const pct = Math.round((r.score || 0) * 100);
+    const cls = scoreClass(r.score || 0);
+    return `
+      <div class="match-card ${i === 0 ? "top" : ""}">
+        <div class="match-top">
+          <div><div class="match-common">${common}</div><div class="match-sci">${sci}</div></div>
+          <div class="match-score ${cls}">${pct}%</div>
+        </div>
+        <div class="score-track"><div class="score-fill" style="width:${pct}%;"></div></div>
+        ${family ? `<div class="match-family">Family: <b>${family}</b></div>` : ""}
+      </div>`;
+  }).join("");
+
+  const remaining = data.remainingIdentificationRequests;
+  if (typeof remaining === "number") {
+    body.innerHTML += `<p class="quota-note">${remaining} free identifications left today</p>`;
+  }
+
+  // Save the top match to local history, thumbnail from whichever photo was submitted first.
+  const top = results[0].species || {};
+  state.history.unshift({
+    date: new Date().toISOString(),
+    common: (top.commonNames && top.commonNames[0]) || top.scientificNameWithoutAuthor || "Unknown",
+    sci: top.scientificNameWithoutAuthor || "",
+    thumb: selectedPhotos[0] ? selectedPhotos[0].dataUrl : null,
+  });
+  state.history = state.history.slice(0, 50);
+  save();
+
+  show("screen-results");
+}
+
+function renderError(err) {
+  document.getElementById("resultsBody").innerHTML = `<div class="error-box">${err.message || "Something went wrong -- try again."}</div>`;
+  show("screen-results");
+}
+
+/* ---------- History ---------- */
+function fmtDate(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+function renderHistory() {
+  const wrap = document.getElementById("historyList");
+  if (!state.history.length) {
+    wrap.innerHTML = `<div class="empty-note">Nothing spotted yet — identify your first plant above.</div>`;
+    return;
+  }
+  wrap.innerHTML = "";
+  state.history.forEach(h => {
+    const row = document.createElement("div");
+    row.className = "history-item";
+    row.innerHTML = `
+      ${h.thumb ? `<img src="${h.thumb}" alt="">` : `<div style="width:48px;height:48px;border-radius:10px;background:var(--green-soft);flex-shrink:0;"></div>`}
+      <div><div class="h-name">${h.common}</div><div class="h-sci">${h.sci}</div></div>
+      <div class="h-date">${fmtDate(h.date)}</div>
+    `;
+    wrap.appendChild(row);
+  });
+}
+
+function renderHome() {
+  selectedPhotos = [];
+  renderPhotoGrid();
+  renderHistory();
+}
+
+renderHome();
+</script>
+</body>
+</html>
